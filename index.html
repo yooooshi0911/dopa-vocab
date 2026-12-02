@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DOPA VOCAB OVERDRIVE — ドパガキ専用・脳汁英単語</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f43f5e;
+      --neon-purple: #a855f7;
+      --neon-lime: #a3e635;
+      --neon-amber: #fbbf24;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 0%, #1e1b4b 0%, #09090b 55%, #020617 100%);
+      overflow-x: hidden;
+    }
+
+    body.fever-active {
+      background: radial-gradient(circle at 50% 0%, #4c1d95 0%, #1e1b4b 38%, #09090b 85%);
+    }
+
+    @keyframes feverPulse {
+      0%, 100% { box-shadow: 0 0 18px rgba(244, 63, 94, 0.55), 0 0 36px rgba(168, 85, 247, 0.35); border-color: #f43f5e; }
+      50% { box-shadow: 0 0 28px rgba(34, 211, 238, 0.75), 0 0 54px rgba(168, 85, 247, 0.55); border-color: #22d3ee; }
+    }
+    .fever-card {
+      animation: feverPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-0.6deg); }
+      40% { transform: translateX(8px) rotate(0.6deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.34s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      65% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      30% { opacity: 1; transform: translate(-50%, -22px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(1.02); }
+    }
+    .xp-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-weight: 900;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      animation: floatUp 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes comboBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.28); }
+      100% { transform: scale(1); }
+    }
+    .combo-bump {
+      animation: comboBump 0.22s ease-out;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .btn-arcade {
+      transition: transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-arcade:active:not(:disabled) {
+      transform: scale(0.97) translateY(1px);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-fuchsia-500/40">
+
+  <!-- Top HUD -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-slate-800/90">
+    <div class="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand + Level -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="rankBadge" class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-cyan-500 flex flex-col items-center justify-center font-black shadow-lg shadow-fuchsia-500/25 shrink-0 border border-white/20">
+          <span class="text-[9px] leading-none opacity-80">LV</span>
+          <span id="hudLevel" class="text-base leading-none">1</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-black tracking-tight bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent truncate">
+              DOPA VOCAB
+            </h1>
+            <span id="hudRankTag" class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-black text-cyan-300">RANK F</span>
+          </div>
+          <!-- XP Bar -->
+          <div class="flex items-center gap-1.5 mt-1">
+            <div class="w-24 sm:w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hudXpBar" class="h-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="hudXpText" class="text-[10px] font-mono text-slate-400">0 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Counters & Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Coins -->
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black" title="DOPAコイン（ガチャに使用）">
+          <span>🪙</span>
+          <span id="hudCoins">0</span>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" type="button" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition" title="効果音 ON/OFF" aria-label="効果音切替">
+          <span id="soundIcon" class="text-sm leading-none">🔊</span>
+        </button>
+
+        <!-- Auto Voice Toggle -->
+        <button id="voiceToggleBtn" type="button" class="px-2 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-emerald-300 transition" title="英語音声の自動読み上げ ON/OFF">
+          🗣️ ON
+        </button>
+
+        <!-- Add Word -->
+        <button id="openAddModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white text-xs font-extrabold shadow-md shadow-fuchsia-600/25 transition">
+          + 追加
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-3.5 flex items-center gap-1 border-t border-slate-800/70">
+      <button type="button" data-tab="blitz" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-cyan-400 text-cyan-300 transition">
+        ⚡ 脳汁4択
+      </button>
+      <button type="button" data-tab="boss" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        💀 弱点ボス
+      </button>
+      <button type="button" data-tab="gacha" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        🎰 単語ガチャ
+      </button>
+      <button type="button" data-tab="dex" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        📚 図鑑
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 py-4 sm:py-6">
+
+    <!-- ==================== TAB 1: BLITZ 4-CHOICE ==================== -->
+    <section id="tab-blitz" class="space-y-4">
+      <!-- Mode Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="categorySelect" aria-label="カテゴリ選択" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-bold text-slate-100 focus:outline-none focus:border-cyan-400">
+            <option value="all">🔥 全カテゴリ</option>
+            <option value="eiken">🎓 英検準1級・難関大</option>
+            <option value="tech">💻 テック・AI英語</option>
+            <option value="idiom">⚡ 必須イディオム</option>
+            <option value="custom">✨ カスタム追加</option>
+          </select>
+
+          <button id="timerToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-xs font-bold text-amber-300 transition">
+            ⏱️ タイマー ON
+          </button>
+        </div>
+
+        <!-- Combo & Fever Pill -->
+        <div class="flex items-center gap-2">
+          <div id="feverBadge" class="hidden px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-500 text-white text-xs font-black tracking-wider shadow-lg shadow-rose-500/40 animate-pulse">
+            🔥 FEVER x<span id="feverMult">2</span>
+          </div>
+          <div id="comboPill" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs sm:text-sm font-black">
+            <span id="comboCount" class="text-cyan-300">0</span> <span class="text-slate-400 text-[11px]">COMBO</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Speed Bonus Timer Bar -->
+      <div id="timerBarWrap" class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+        <div id="timerBarFill" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400 transition-all duration-100" style="width: 100%"></div>
+      </div>
+
+      <!-- Main Question Card -->
+      <div id="quizCard" class="glass-panel rounded-3xl border-2 border-slate-800 p-5 sm:p-7 shadow-2xl space-y-5 relative overflow-hidden">
+        <!-- Card Top Meta -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="wordRarityBadge" class="px-2 py-0.5 rounded-md text-[11px] font-black tracking-wider"></span>
+            <span id="wordCategoryBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[11px] font-bold"></span>
+            <span id="revengeBadge" class="hidden px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/60 text-rose-300 text-[11px] font-black">⚡ リベンジ (+2x XP)</span>
+          </div>
+          <button id="speakWordBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold transition" title="発音を聞く">
+            <span>🔊</span> 発音
+          </button>
+        </div>
+
+        <!-- Word Prompt -->
+        <div class="text-center py-2 space-y-1.5">
+          <div id="wordPos" class="text-xs font-extrabold uppercase tracking-widest text-fuchsia-400"></div>
+          <div id="wordTerm" class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-sm break-words"></div>
+          <div id="wordPhonetic" class="text-xs sm:text-sm font-mono text-slate-400"></div>
+        </div>
+
+        <!-- 4 Choices -->
+        <div id="choicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"></div>
+
+        <!-- Instant Brain-Hack Feedback Panel -->
+        <div id="feedbackPanel" class="hidden rounded-2xl p-4 border space-y-2.5 animate-pop">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span id="feedbackIcon" class="text-xl"></span>
+              <span id="feedbackHeadline" class="text-sm sm:text-base font-black"></span>
+            </div>
+            <button id="nextQuestionBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-black shadow-lg shadow-cyan-500/20 transition">
+              次へ [Space / Enter] →
+            </button>
+          </div>
+
+          <!-- Memory Hook / Core Image -->
+          <div class="rounded-xl bg-slate-950/70 border border-white/10 p-3 space-y-1">
+            <div class="text-[11px] font-black text-amber-300 tracking-wide">🧠 脳に焼き付けるコアイメージ</div>
+            <p id="feedbackHook" class="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed"></p>
+          </div>
+
+          <!-- Example Sentence -->
+          <div id="feedbackExampleWrap" class="text-xs space-y-0.5 text-slate-300">
+            <p id="feedbackExampleEn" class="font-semibold text-white"></p>
+            <p id="feedbackExampleJa" class="text-slate-400"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Stats Footer -->
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="glass-panel rounded-2xl border border-slate-800 p-3">
+          <div class="text-[10px] font-bold text-slate-400">最大コンボ</div>
+          <div id="statMaxCombo" class="text-lg font-black text-fuchsia-400">0</div>
+        </div>
+        <div class="glass-panel rounded-2xl border border-slate-800 p-3">
+          <div class="text-[10px] font-bold text-slate-400">習得済み</div>
+          <div id="statMastered" class="text-lg font-black text-emerald-400">0 / 0</div>
+        </div>
+        <div class="glass-panel rounded-2xl border border-slate-800 p-3">
+          <div class="text-[10px] font-bold text-slate-400">リベンジ待ち</div>
+          <div id="statRevengeCount" class="text-lg font-black text-rose-400">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WEAKNESS BOSS RUSH ==================== -->
+    <section id="tab-boss" class="hidden space-y-4">
+      <div class="glass-panel rounded-3xl border-2 border-rose-500/40 p-5 sm:p-6 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-black text-rose-400 tracking-widest uppercase">WEAKNESS BOSS RUSH</div>
+            <h2 class="text-lg sm:text-xl font-black text-white">💀 弱点モンスター討伐戦</h2>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-bold text-slate-400">BOSS HP</div>
+            <div id="bossHpText" class="text-base font-black text-rose-400">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-rose-500/40 p-0.5">
+          <div id="bossHpBar" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-300" style="width: 100%"></div>
+        </div>
+
+        <div id="bossVictoryState" class="hidden text-center py-8 space-y-3">
+          <div class="text-5xl">🏆</div>
+          <h3 class="text-xl font-black text-amber-300">弱点ボス完全撃破！</h3>
+          <p class="text-sm text-slate-300">現在の未習得・ミス単語はすべて討伐しました。脳汁4択で新しい単語に挑戦しよう！</p>
+          <button id="bossBackToBlitzBtn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-600 text-white text-sm font-black">
+            ⚡ 脳汁4択へ戻る
+          </button>
+        </div>
+
+        <div id="bossBattleArea" class="space-y-4">
+          <div class="text-center py-3 space-y-1">
+            <div id="bossWordPos" class="text-xs font-bold text-rose-300"></div>
+            <div id="bossWordTerm" class="text-3xl sm:text-4xl font-black text-white"></div>
+            <div id="bossWordPhonetic" class="text-xs font-mono text-slate-400"></div>
+          </div>
+
+          <div id="bossChoicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <div id="bossFeedback" class="hidden rounded-2xl p-4 border space-y-2 animate-pop">
+            <div class="flex items-center justify-between gap-2">
+              <span id="bossFeedbackTitle" class="text-sm font-black"></span>
+              <button id="bossNextBtn" type="button" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">次の攻撃 →</button>
+            </div>
+            <p id="bossFeedbackHook" class="text-xs text-amber-200 font-bold"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WORD GACHA ==================== -->
+    <section id="tab-gacha" class="hidden space-y-4">
+      <div class="glass-panel rounded-3xl border-2 border-amber-400/40 p-6 text-center space-y-5 shadow-2xl">
+        <div class="space-y-1">
+          <div class="text-xs font-black tracking-widest text-amber-300 uppercase">DOPA WORD GACHA</div>
+          <h2 class="text-2xl font-black text-white">🎰 激レア単語ガチャ</h2>
+          <p class="text-xs sm:text-sm text-slate-300">4択クイズで貯めた 🪙 DOPAコイン を使って SSR / SR 英単語カードを解放＆コレクション！</p>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-950/80 border border-amber-400/30">
+          <span class="text-sm font-bold text-slate-300">所持コイン:</span>
+          <span id="gachaCoinsDisplay" class="text-xl font-black text-amber-300">0</span>
+          <span class="text-xs text-slate-400">🪙</span>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="pullOneBtn" type="button" class="btn-arcade px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25">
+            1回引く（30 🪙）
+          </button>
+          <button id="pullThreeBtn" type="button" class="btn-arcade px-6 py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-purple-600 to-cyan-500 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-fuchsia-500/30">
+            3連ガチャ（80 🪙・SR以上1枚確定）
+          </button>
+        </div>
+
+        <!-- Gacha Result Area -->
+        <div id="gachaResultArea" class="hidden pt-2 space-y-3 text-left">
+          <div class="text-xs font-black text-center text-cyan-300 tracking-widest">✨ 排出結果 ✨</div>
+          <div id="gachaCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Unlocked Collection Progress -->
+      <div class="glass-panel rounded-2xl border border-slate-800 p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-slate-400">ガチャカード解放率</div>
+          <div id="gachaCollectionText" class="text-base font-black text-white">0 / 0 枚</div>
+        </div>
+        <div class="w-40 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div id="gachaCollectionBar" class="h-full bg-gradient-to-r from-amber-400 to-fuchsia-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: WORD DEX / LIST ==================== -->
+    <section id="tab-dex" class="hidden space-y-4">
+      <div class="glass-panel rounded-2xl border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="dexSearchInput" type="search" placeholder="英単語・意味・コアイメージで検索..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          <select id="dexFilterSelect" aria-label="図鑑フィルター" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-slate-200 focus:outline-none focus:border-cyan-400">
+            <option value="all">すべて表示</option>
+            <option value="mastered">✅ 習得済み</option>
+            <option value="weak">💀 要復習（ミスあり）</option>
+            <option value="SSR">🌈 SSRのみ</option>
+            <option value="SR">🟣 SRのみ</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span id="dexCountLabel">0語</span>
+          <button id="openResetModalBtn" type="button" class="text-slate-500 hover:text-rose-400 font-semibold transition">進捗をリセット</button>
+        </div>
+      </div>
+
+      <div id="dexListContainer" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: ADD / CSV IMPORT ==================== -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-3xl border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-black text-white">✨ 単語を追加・CSV一括インポート</h2>
+        <button id="closeAddModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+        <form id="singleAddForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="addTerm" class="block text-xs font-bold text-slate-300 mb-1">英単語 *</label>
+              <input id="addTerm" type="text" required placeholder="e.g. resilience" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="addMeaning" class="block text-xs font-bold text-slate-300 mb-1">日本語訳 *</label>
+              <input id="addMeaning" type="text" required placeholder="例: 回復力、立ち直る力" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+          <div>
+            <label for="addHook" class="block text-xs font-bold text-amber-300 mb-1">コアイメージ・語源ヒント（任意）</label>
+            <input id="addHook" type="text" placeholder="例: re(再び)+silire(跳ねる) → 何度潰されても跳ね返る力" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-sm font-black hover:brightness-110 transition">
+            この1語を追加する
+          </button>
+        </form>
+
+        <div class="border-t border-slate-800 pt-4 space-y-2.5">
+          <div class="text-xs font-black text-fuchsia-300">📋 CSV一括追加（学校のテスト範囲を丸ごと投入！）</div>
+          <p class="text-[11px] text-slate-400">1行ごとに <code class="px-1 py-0.5 rounded bg-slate-900 text-cyan-300">英単語, 日本語訳, コアイメージ(任意)</code></p>
+          <textarea id="bulkCsvInput" rows="3" placeholder="ephemeral, 儚い・一時的な, 1日しか咲かない花のイメージ&#10;consensus, 合意・総意, con(共に)+sense(感じる)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-fuchsia-400"></textarea>
+          <button id="bulkImportBtn" type="button" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-sm font-black transition">
+            まとめてインポートする
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RESET CONFIRM ==================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-sm rounded-3xl border border-slate-700 p-6 space-y-4">
+      <h2 class="text-base font-black text-white">進捗をリセットしますか？</h2>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">レベル・XP・コイン・コンボ・習得状況が初期状態に戻ります（カスタム追加した単語は残ります）。</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">キャンセル</button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-black text-white">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastArea" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'dopa_vocab_overdrive_v1';
+
+      const DEFAULT_WORDS = [
+        // Eiken Pre-1 & Academic (22 words)
+        { id: 'd1', cat: 'eiken', rarity: 'SSR', term: 'ubiquitous', pos: '形容詞', phonetic: '/juːˈbɪkwɪtəs/', meaning: 'どこにでもある、遍在する', hook: 'ラテン語 ubique(どこでも) → 街中どこ見てもスマホがある状態！', exEn: 'Smartphones have become ubiquitous in everyday life.', exJa: 'スマートフォンは日常生活のどこにでもある存在になった。' },
+        { id: 'd2', cat: 'eiken', rarity: 'SR', term: 'mitigate', pos: '動詞', phonetic: '/ˈmɪtɪɡeɪt/', meaning: '緩和する、和らげる', hook: 'mītis(穏やか)＋gate → トゲやダメージを削って穏やかに緩和する！', exEn: 'We took immediate action to mitigate the risk.', exJa: 'リスクを緩和するため直ちに行動を起こした。' },
+        { id: 'd3', cat: 'eiken', rarity: 'SR', term: 'scrutinize', pos: '動詞', phonetic: '/ˈskruːtənaɪz/', meaning: '精査する、ジロジロ綿密に調べる', hook: 'scruta(ガラクタの山)を虫眼鏡で1つ残らず漁って精査するイメージ！', exEn: 'Scientists scrutinize the data before publishing.', exJa: '科学者たちは発表前にデータを精査する。' },
+        { id: 'd4', cat: 'eiken', rarity: 'R', term: 'ambiguous', pos: '形容詞', phonetic: '/æmˈbɪɡjuəs/', meaning: '曖昧な、どちらとも取れる', hook: 'ambi(両方)＋agere(動く) → 右にも左にも取れてハッキリしない！', exEn: 'The instructions were too ambiguous to follow.', exJa: 'その指示は曖昧すぎて従えなかった。' },
+        { id: 'd5', cat: 'eiken', rarity: 'SSR', term: 'resilient', pos: '形容詞', phonetic: '/rɪˈzɪljənt/', meaning: '回復力のある、打たれ強い', hook: 're(再び)＋salire(跳ねる) → 何度叩きつけられてもバネみたいに跳ね返る！', exEn: 'She remained resilient despite repeated setbacks.', exJa: '度重なる挫折にもかかわらず、彼女はしなやかに立ち直った。' },
+        { id: 'd6', cat: 'eiken', rarity: 'SR', term: 'alleviate', pos: '動詞', phonetic: '/əˈliːvieɪt/', meaning: '（苦痛・渋滞を）軽減する', hook: 'al(〜へ)＋levis(軽い＝エレベーターの語源) → 重い荷物をスッと軽くする！', exEn: 'The new bridge will alleviate traffic congestion.', exJa: '新しい橋が交通渋滞を軽減するだろう。' },
+        { id: 'd7', cat: 'eiken', rarity: 'SR', term: 'discrepancy', pos: '名詞', phonetic: '/dɪˈskrepənsi/', meaning: '食い違い、不一致', hook: 'dis(離れて)＋crepare(パチパチ鳴る) → 2つの音がズレて不協和音＝食い違い！', exEn: 'There is a huge discrepancy between the two reports.', exJa: '2つの報告書の間に大きな食い違いがある。' },
+        { id: 'd8', cat: 'eiken', rarity: 'R', term: 'pragmatic', pos: '形容詞', phonetic: '/præɡˈmætɪk/', meaning: '実用的な、現実主義の', hook: 'pragma(実践・行動) → 机上の空論より「実際使えるか？」で動く現実派！', exEn: 'Let us take a pragmatic approach to this problem.', exJa: 'この問題には現実的なアプローチを取ろう。' },
+        { id: 'd9', cat: 'eiken', rarity: 'SR', term: 'substantiate', pos: '動詞', phonetic: '/səbˈstænʃieɪt/', meaning: '立証する、証拠で裏付ける', hook: 'substance(実体)を与える → ただの噂に証拠という「実体」を与えて立証！', exEn: 'Can you substantiate your claim with hard data?', exJa: '確かなデータでその主張を裏付けられますか？' },
+        { id: 'd10', cat: 'eiken', rarity: 'SSR', term: 'ephemeral', pos: '形容詞', phonetic: '/ɪˈfemərəl/', meaning: '儚い、つかの間の', hook: 'epi(上に)＋hemera(1日) → 1日だけ咲いて散る花のように超短い命！', exEn: 'Viral trends on social media are often ephemeral.', exJa: 'SNSのバズはたいてい一時的で儚い。' },
+        { id: 'd11', cat: 'eiken', rarity: 'SR', term: 'proliferate', pos: '動詞', phonetic: '/prəˈlɪfəreɪt/', meaning: '急増する、爆発的に広まる', hook: 'proles(子孫)＋ferre(運ぶ) → ネズミ算式に子孫が増殖して一気に広がる！', exEn: 'AI coding tools have proliferated worldwide.', exJa: 'AIコーディングツールは世界中で急増した。' },
+        { id: 'd12', cat: 'eiken', rarity: 'R', term: 'deteriorate', pos: '動詞', phonetic: '/dɪˈtɪriəreɪt/', meaning: '悪化する、劣化する', hook: 'deterior(より悪い)＋ate → 坂道をゴロゴロ転がり落ちるように悪化！', exEn: 'Weather conditions began to deteriorate rapidly.', exJa: '天候が急速に悪化し始めた。' },
+        { id: 'd13', cat: 'eiken', rarity: 'R', term: 'viable', pos: '形容詞', phonetic: '/ˈvaɪəbl/', meaning: '実行可能な、生き残れる', hook: 'vita(命＝ビタミンと同じ)＋able → ちゃんと生きて機能し続けられる！', exEn: 'Solar energy is now a viable option.', exJa: '太陽光エネルギーは今や実行可能な選択肢だ。' },
+        { id: 'd14', cat: 'eiken', rarity: 'SR', term: 'complacent', pos: '形容詞', phonetic: '/kəmˈpleɪsnt/', meaning: '自己満足した、油断した', hook: 'com(完全に)＋placere(喜ぶ) → 「もう余裕っしょ」と油断して成長が止まる状態！', exEn: 'Never become complacent after one small victory.', exJa: '一度の小さな勝利で決して油断してはいけない。' },
+        { id: 'd15', cat: 'eiken', rarity: 'SSR', term: 'meticulous', pos: '形容詞', phonetic: '/məˈtɪkjələs/', meaning: '細心の注意を払う、几帳面な', hook: 'metus(恐れ) → ミスを恐れるほど1ミリ単位でチェックしまくる超几帳面！', exEn: 'Pilots perform meticulous pre-flight checks.', exJa: 'パイロットは入念な飛行前点検を行う。' },
+        { id: 'd16', cat: 'eiken', rarity: 'R', term: 'consensus', pos: '名詞', phonetic: '/kənˈsensəs/', meaning: '合意、総意', hook: 'con(共に)＋sense(感じる) → 全員が同じ感覚・意見で「それでいこう！」と合意！', exEn: 'The team finally reached a consensus.', exJa: 'チームはついに合意に達した。' },
+        { id: 'd17', cat: 'eiken', rarity: 'SR', term: 'exacerbate', pos: '動詞', phonetic: '/ɪɡˈzæsərbeɪt/', meaning: '（問題を）さらに悪化させる', hook: 'ex(外へ)＋acerbus(苦い・トゲトゲ) → 傷口に塩を塗ってさらに悪化させる！', exEn: 'Lack of sleep will exacerbate your stress.', exJa: '睡眠不足はストレスをさらに悪化させる。' },
+        { id: 'd18', cat: 'eiken', rarity: 'R', term: 'incentive', pos: '名詞', phonetic: '/ɪnˈsentɪv/', meaning: '動機付け、報酬・インセンティブ', hook: 'in(中へ)＋cantare(歌う) → やる気の火をつけるご褒美・モチベの源！', exEn: 'Bonus XP gives learners a strong incentive.', exJa: 'ボーナスXPは学習者に強い動機付けを与える。' },
+
+        // Tech & AI (8 words)
+        { id: 'd19', cat: 'tech', rarity: 'R', term: 'latency', pos: '名詞', phonetic: '/ˈleɪtənsi/', meaning: '遅延時間、ラグ', hook: 'latent(潜んでいる) → ボタンを押してから反応が返ってくるまでの「待ちラグ」！', exEn: 'Low latency is essential for competitive gaming.', exJa: '対戦ゲームには低遅延が不可欠だ。' },
+        { id: 'd20', cat: 'tech', rarity: 'SR', term: 'idempotent', pos: '形容詞', phonetic: '/ˌaɪdəmˈpoʊtənt/', meaning: 'べき等の（何回叩いても結果が同じ）', hook: 'idem(同じ)＋potent(力) → 決済ボタンを連打しても1回分しか課金されない最強設計！', exEn: 'API retries are safe when the endpoint is idempotent.', exJa: 'エンドポイントがべき等ならAPIの再試行も安全だ。' },
+        { id: 'd21', cat: 'tech', rarity: 'R', term: 'bottleneck', pos: '名詞', phonetic: '/ˈbɑːtlnek/', meaning: '処理の詰まり箇所、ボトルネック', hook: 'ビン(bottle)の細い首(neck) → そこだけ狭くて全体が渋滞する原因箇所！', exEn: 'We fixed the database bottleneck to double the speed.', exJa: 'DBのボトルネックを直して速度を2倍にした。' },
+        { id: 'd22', cat: 'tech', rarity: 'R', term: 'iterate', pos: '動詞', phonetic: '/ˈɪtəreɪt/', meaning: '反復する、高速で改善し続ける', hook: 'iterum(再び) → 試作→テスト→改善のループを高速回転させる！', exEn: 'Ship fast and iterate based on real feedback.', exJa: '素早く公開し、実際の反応をもとに改善を繰り返せ。' },
+        { id: 'd23', cat: 'tech', rarity: 'SR', term: 'deprecated', pos: '形容詞', phonetic: '/ˈdeprəkeɪtɪd/', meaning: '非推奨の（近く廃止予定）', hook: 'de(下へ)＋precari(祈る) → 「もう古いから使わないで〜」と警告される機能！', exEn: 'This old login flag is deprecated.', exJa: 'この古いログインフラグは非推奨になっている。' },
+        { id: 'd24', cat: 'tech', rarity: 'SR', term: 'inference', pos: '名詞', phonetic: '/ˈɪnfərəns/', meaning: '推論（AIが答えを弾き出す処理）', hook: 'in(中へ)＋ferre(運ぶ) → 学習済みモデルから答えを引き出す瞬間！', exEn: 'Fast inference makes AI apps feel instant.', exJa: '高速な推論によってAIアプリは瞬時に反応する。' },
+
+        // Idioms (6 words)
+        { id: 'd25', cat: 'idiom', rarity: 'R', term: 'figure out', pos: '熟語', phonetic: '/ˈfɪɡjər aʊt/', meaning: '突き止める、理解する', hook: 'ごちゃごちゃしたパズルから形(figure)を浮かび上がらせる(out)！', exEn: 'I finally figured out the bug.', exJa: 'ついにそのバグの原因を突き止めた。' },
+        { id: 'd26', cat: 'idiom', rarity: 'R', term: 'take into account', pos: '熟語', phonetic: '/teɪk ˈɪntuː əˈkaʊnt/', meaning: '〜を考慮に入れる', hook: '自分の計算リスト(account)の中にしっかり取り込む(take into)！', exEn: 'Always take wind direction into account.', exJa: '常に風向きを考慮に入れなさい。' },
+        { id: 'd27', cat: 'idiom', rarity: 'SR', term: 'cut corners', pos: '熟語', phonetic: '/kʌt ˈkɔːrnərz/', meaning: '手抜きをする、近道をして質を落とす', hook: 'コースの角(corner)をズルしてショートカット→安易な手抜き！', exEn: 'Never cut corners on safety checks.', exJa: '安全確認で絶対に手抜きをしてはいけない。' },
+        { id: 'd28', cat: 'idiom', rarity: 'R', term: 'get the hang of', pos: '熟語', phonetic: '/ɡet ðə hæŋ ʌv/', meaning: '〜のコツをつかむ', hook: '道具のちょうどいい「握り心地・バランス(hang)」を体で覚える！', exEn: 'You will get the hang of it in five minutes.', exJa: '5分でコツをつかめるよ。' },
+        { id: 'd29', cat: 'idiom', rarity: 'R', term: 'narrow down', pos: '熟語', phonetic: '/ˈnæroʊ daʊn/', meaning: '（候補を）絞り込む', hook: '広い選択肢の道幅をギュッと狭く(narrow)絞り込んでいく！', exEn: 'Let us narrow down the list to three items.', exJa: 'リストを3つに絞り込もう。' },
+        { id: 'd30', cat: 'idiom', rarity: 'SSR', term: 'in the long run', pos: '熟語', phonetic: '/ɪn ðə lɔːŋ rʌn/', meaning: '長い目で見れば、結局は', hook: '短距離走じゃなく長距離マラソン(long run)のゴールで見れば絶対勝つ！', exEn: 'Daily vocab drills pay off in the long run.', exJa: '毎日の単語トレは長い目で見れば必ず報われる。' }
+      ];
+
+      // State
+      let state = {
+        words: [],
+        xp: 0,
+        coins: 0,
+        combo: 0,
+        maxCombo: 0,
+        soundOn: true,
+        voiceOn: true,
+        timerOn: true,
+        activeTab: 'blitz',
+        category: 'all',
+        unlockedIds: [], // gacha collection
+        wordStats: {},   // id -> { mastered: bool, wrongCount: number, correctStreak: number }
+        revengeQueue: [], // [{ id, wait }]
+        currentWord: null,
+        currentIsRevenge: false,
+        currentChoices: [],
+        answered: false,
+        questionStartMs: 0,
+        // Boss mode
+        bossPool: [],
+        bossIndex: 0,
+        bossAnswered: false
+      };
+
+      let timerInterval = null;
+      let timerRemainingMs = 5000;
+      const TIMER_MAX_MS = 5000;
+      let audioCtx = null;
+
+      // Persistence
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.words) && p.words.length > 0) state.words = p.words;
+            if (typeof p.xp === 'number') state.xp = p.xp;
+            if (typeof p.coins === 'number') state.coins = p.coins;
+            if (typeof p.maxCombo === 'number') state.maxCombo = p.maxCombo;
+            if (typeof p.soundOn === 'boolean') state.soundOn = p.soundOn;
+            if (typeof p.voiceOn === 'boolean') state.voiceOn = p.voiceOn;
+            if (typeof p.timerOn === 'boolean') state.timerOn = p.timerOn;
+            if (Array.isArray(p.unlockedIds)) state.unlockedIds = p.unlockedIds;
+            if (p.wordStats && typeof p.wordStats === 'object') state.wordStats = p.wordStats;
+          }
+        } catch (e) {}
+        if (state.words.length === 0) {
+          state.words = DEFAULT_WORDS.map(w => ({ ...w }));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            words: state.words,
+            xp: state.xp,
+            coins: state.coins,
+            maxCombo: state.maxCombo,
+            soundOn: state.soundOn,
+            voiceOn: state.voiceOn,
+            timerOn: state.timerOn,
+            unlockedIds: state.unlockedIds,
+            wordStats: state.wordStats
+          }));
+        } catch (e) {}
+      }
+
+      function getStat(id) {
+        if (!state.wordStats[id]) {
+          state.wordStats[id] = { mastered: false, wrongCount: 0, correctStreak: 0 };
+        }
+        return state.wordStats[id];
+      }
+
+      // Level & Rank Math
+      function getLevelInfo(xp) {
+        // Level 1 starts at 0 XP; each level needs 250 * level XP
+        let lv = 1;
+        let rem = xp;
+        while (rem >= lv * 250) {
+          rem -= lv * 250;
+          lv += 1;
+        }
+        const need = lv * 250;
+        const pct = Math.min(100, Math.round((rem / need) * 100));
+        const ranks = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'GOD'];
+        const rank = ranks[Math.min(ranks.length - 1, Math.floor((lv - 1) / 2))];
+        return { lv, rem, need, pct, rank };
+      }
+
+      // Web Audio Synthesizer (Arcade Dopamine SFX)
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type, gainVal, delay) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(gainVal || 0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function sfxCorrect(combo, isCrit) {
+        // Rising pentatonic pitch with combo!
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+        const base = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+        playTone(base, 0.11, 'triangle', 0.16, 0);
+        playTone(base * 1.25, 0.16, 'sine', 0.15, 0.06);
+        if (isCrit || combo >= 5) {
+          playTone(base * 1.5, 0.22, 'sine', 0.14, 0.12);
+        }
+      }
+
+      function sfxWrong() {
+        playTone(170, 0.16, 'sawtooth', 0.12, 0);
+        playTone(125, 0.24, 'sawtooth', 0.12, 0.09);
+      }
+
+      function sfxGacha(isSSR) {
+        const notes = isSSR ? [523, 659, 784, 1046, 1318, 1568] : [440, 554, 659, 880];
+        notes.forEach((n, idx) => playTone(n, 0.16, 'triangle', 0.14, idx * 0.065));
+      }
+
+      function speak(text) {
+        if (!text) return;
+        try {
+          if (typeof window.speechSynthesis === 'undefined') return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 1.02;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function fireConfetti(intensity) {
+        if (typeof window.confetti !== 'function') return;
+        try {
+          window.confetti({
+            particleCount: intensity === 'big' ? 85 : 32,
+            spread: intensity === 'big' ? 82 : 55,
+            origin: { y: 0.65 },
+            colors: ['#22d3ee', '#f43f5e', '#a855f7', '#fbbf24', '#a3e635']
+          });
+        } catch (e) {}
+      }
+
+      function spawnPopup(text, colorClass, clientX, clientY) {
+        const el = document.createElement('div');
+        el.className = 'xp-popup text-lg sm:text-xl ' + colorClass;
+        el.textContent = text;
+        el.style.left = (clientX || window.innerWidth / 2) + 'px';
+        el.style.top = (clientY || window.innerHeight * 0.45) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+      }
+
+      function showToast(msg) {
+        const area = document.getElementById('toastArea');
+        area.innerHTML = '<div class="animate-pop px-4 py-2 rounded-2xl bg-slate-900 border border-cyan-400/50 text-cyan-200 text-xs font-black shadow-xl">' + escapeHtml(msg) + '</div>';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { area.innerHTML = ''; }, 2200);
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function rarityBadgeStyle(r) {
+        if (r === 'SSR') return 'bg-gradient-to-r from-amber-400 via-fuchsia-500 to-cyan-400 text-slate-950';
+        if (r === 'SR') return 'bg-purple-500/30 border border-purple-400/60 text-purple-200';
+        if (r === 'R') return 'bg-cyan-500/20 border border-cyan-400/50 text-cyan-200';
+        return 'bg-slate-700 text-slate-200';
+      }
+
+      function catLabel(c) {
+        if (c === 'eiken') return '英検準1級';
+        if (c === 'tech') return 'テック・AI';
+        if (c === 'idiom') return 'イディオム';
+        return 'カスタム';
+      }
+
+      // Render HUD
+      function renderHUD() {
+        const info = getLevelInfo(state.xp);
+        document.getElementById('hudLevel').textContent = info.lv;
+        document.getElementById('hudRankTag').textContent = 'RANK ' + info.rank;
+        document.getElementById('hudXpBar').style.width = info.pct + '%';
+        document.getElementById('hudXpText').textContent = state.xp + ' XP';
+        document.getElementById('hudCoins').textContent = state.coins;
+        document.getElementById('gachaCoinsDisplay').textContent = state.coins;
+
+        document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+        document.getElementById('voiceToggleBtn').textContent = state.voiceOn ? '🗣️ ON' : '🗣️ OFF';
+        document.getElementById('timerToggleBtn').textContent = state.timerOn ? '⏱️ タイマー ON' : '⏱️ タイマー OFF';
+
+        const masteredCount = state.words.filter(w => getStat(w.id).mastered).length;
+        document.getElementById('statMaxCombo').textContent = state.maxCombo;
+        document.getElementById('statMastered').textContent = masteredCount + ' / ' + state.words.length;
+        document.getElementById('statRevengeCount').textContent = state.revengeQueue.length;
+
+        const comboEl = document.getElementById('comboCount');
+        comboEl.textContent = state.combo;
+
+        const isFever = state.combo >= 5;
+        const mult = state.combo >= 10 ? 3 : (state.combo >= 5 ? 2 : 1);
+        document.body.classList.toggle('fever-active', isFever);
+        document.getElementById('quizCard').classList.toggle('fever-card', isFever);
+        const fb = document.getElementById('feverBadge');
+        fb.classList.toggle('hidden', !isFever);
+        document.getElementById('feverMult').textContent = mult;
+      }
+
+      // Timer Logic
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        const wrap = document.getElementById('timerBarWrap');
+        const fill = document.getElementById('timerBarFill');
+        if (!state.timerOn) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        timerRemainingMs = TIMER_MAX_MS;
+        fill.style.width = '100%';
+        timerInterval = setInterval(() => {
+          if (state.answered || state.activeTab !== 'blitz') {
+            stopTimer();
+            return;
+          }
+          timerRemainingMs -= 80;
+          const pct = Math.max(0, (timerRemainingMs / TIMER_MAX_MS) * 100);
+          fill.style.width = pct + '%';
+          if (timerRemainingMs <= 0) {
+            stopTimer();
+          }
+        }, 80);
+      }
+
+      // Pick Next Blitz Question (Smart Memory Engine)
+      function pickNextQuestion() {
+        stopTimer();
+        state.answered = false;
+
+        // Decrement revenge wait counters
+        state.revengeQueue.forEach(item => { item.wait -= 1; });
+        const readyRevengeIdx = state.revengeQueue.findIndex(item => item.wait <= 0);
+
+        let chosen = null;
+        let isRevenge = false;
+
+        if (readyRevengeIdx >= 0) {
+          const rev = state.revengeQueue.splice(readyRevengeIdx, 1)[0];
+          chosen = state.words.find(w => w.id === rev.id) || null;
+          if (chosen) isRevenge = true;
+        }
+
+        if (!chosen) {
+          let pool = state.words.filter(w => state.category === 'all' || w.cat === state.category);
+          if (pool.length === 0) pool = state.words;
+          // Prefer unmastered words (75% weight)
+          const unmastered = pool.filter(w => !getStat(w.id).mastered && (!state.currentWord || w.id !== state.currentWord.id));
+          if (unmastered.length > 0 && Math.random() < 0.78) {
+            chosen = unmastered[Math.floor(Math.random() * unmastered.length)];
+          } else {
+            const diff = pool.filter(w => !state.currentWord || w.id !== state.currentWord.id);
+            const src = diff.length > 0 ? diff : pool;
+            chosen = src[Math.floor(Math.random() * src.length)];
+          }
+        }
+
+        state.currentWord = chosen;
+        state.currentIsRevenge = isRevenge;
+        state.currentChoices = buildChoices(chosen);
+        state.questionStartMs = Date.now();
+        renderBlitzQuestion();
+        startTimer();
+      }
+
+      function buildChoices(target) {
+        const others = state.words.filter(w => w.id !== target.id);
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = others[i]; others[i] = others[j]; others[j] = t;
+        }
+        const opts = [target, ...others.slice(0, 3)];
+        for (let i = opts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+        }
+        return opts;
+      }
+
+      function renderBlitzQuestion() {
+        const w = state.currentWord;
+        if (!w) return;
+
+        const rBadge = document.getElementById('wordRarityBadge');
+        rBadge.textContent = w.rarity || 'R';
+        rBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-black tracking-wider ' + rarityBadgeStyle(w.rarity);
+
+        document.getElementById('wordCategoryBadge').textContent = catLabel(w.cat);
+        document.getElementById('revengeBadge').classList.toggle('hidden', !state.currentIsRevenge);
+
+        document.getElementById('wordPos').textContent = w.pos || 'WORD';
+        document.getElementById('wordTerm').textContent = w.term;
+        document.getElementById('wordPhonetic').textContent = w.phonetic || '';
+
+        const grid = document.getElementById('choicesGrid');
+        grid.innerHTML = state.currentChoices.map((opt, idx) =>
+          '<button type="button" data-choice-id="' + escapeHtml(opt.id) + '" class="blitz-choice btn-arcade text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700/90 hover:border-cyan-400/70 text-slate-100 font-bold text-sm sm:text-base flex items-center gap-3">' +
+            '<span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-black text-cyan-300 shrink-0">' + (idx + 1) + '</span>' +
+            '<span class="leading-snug">' + escapeHtml(opt.meaning) + '</span>' +
+          '</button>'
+        ).join('');
+
+        document.getElementById('feedbackPanel').classList.add('hidden');
+        renderHUD();
+      }
+
+      function handleBlitzAnswer(selectedId, clickEvent) {
+        if (state.answered || !state.currentWord) return;
+        state.answered = true;
+        stopTimer();
+
+        const w = state.currentWord;
+        const st = getStat(w.id);
+        const elapsed = Date.now() - state.questionStartMs;
+        const isCorrect = selectedId === w.id;
+        const isCrit = isCorrect && state.timerOn && elapsed <= 2600;
+
+        const cx = clickEvent ? clickEvent.clientX : window.innerWidth / 2;
+        const cy = clickEvent ? clickEvent.clientY : window.innerHeight * 0.45;
+
+        const btns = document.querySelectorAll('.blitz-choice');
+        btns.forEach(btn => {
+          btn.disabled = true;
+          const oid = btn.getAttribute('data-choice-id');
+          if (oid === w.id) {
+            btn.className = 'blitz-choice text-left p-4 rounded-2xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100 font-black text-sm sm:text-base flex items-center gap-3 shadow-lg shadow-emerald-500/20';
+          } else if (oid === selectedId && !isCorrect) {
+            btn.className = 'blitz-choice text-left p-4 rounded-2xl bg-rose-500/25 border-2 border-rose-500 text-rose-200 font-bold text-sm sm:text-base flex items-center gap-3';
+          } else {
+            btn.className = 'blitz-choice text-left p-4 rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-500 font-bold text-sm sm:text-base flex items-center gap-3 opacity-55';
+          }
+        });
+
+        const prevLv = getLevelInfo(state.xp).lv;
+        const fbPanel = document.getElementById('feedbackPanel');
+        fbPanel.classList.remove('hidden');
+
+        if (isCorrect) {
+          state.combo += 1;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          st.correctStreak += 1;
+          if (st.correctStreak >= 1) st.mastered = true;
+
+          const mult = state.combo >= 10 ? 3 : (state.combo >= 5 ? 2 : 1);
+          const revMult = state.currentIsRevenge ? 2 : 1;
+          const critBonus = isCrit ? 1.5 : 1;
+          const gainedXp = Math.round(50 * mult * revMult * critBonus);
+          const gainedCoins = Math.round(10 * mult * revMult);
+
+          state.xp += gainedXp;
+          state.coins += gainedCoins;
+
+          sfxCorrect(state.combo, isCrit);
+          if (state.voiceOn) speak(w.term);
+
+          const label = (isCrit ? '⚡ CRIT! ' : '') + '+' + gainedXp + ' XP  +' + gainedCoins + '🪙';
+          spawnPopup(label, isCrit ? 'text-amber-300' : 'text-cyan-300', cx, cy);
+
+          const comboPill = document.getElementById('comboPill');
+          comboPill.classList.remove('combo-bump');
+          void comboPill.offsetWidth;
+          comboPill.classList.add('combo-bump');
+
+          if (state.combo === 5 || state.combo === 10 || state.combo % 10 === 0) {
+            fireConfetti('big');
+            showToast('🔥 ' + state.combo + ' COMBO! FEVER OVERDRIVE!');
+          } else if (isCrit || state.currentIsRevenge) {
+            fireConfetti('small');
+          }
+
+          const newLv = getLevelInfo(state.xp).lv;
+          if (newLv > prevLv) {
+            fireConfetti('big');
+            showToast('🎉 LEVEL UP! Lv.' + newLv + ' 到達！');
+          }
+
+          fbPanel.className = 'rounded-2xl p-4 border border-emerald-500/50 bg-emerald-950/40 space-y-2.5 animate-pop';
+          document.getElementById('feedbackIcon').textContent = isCrit ? '⚡' : '🔥';
+          document.getElementById('feedbackHeadline').textContent = (isCrit ? '神速クリティカル！ ' : 'ナイス正解！ ') + '+' + gainedXp + ' XP';
+          document.getElementById('feedbackHeadline').className = 'text-sm sm:text-base font-black text-emerald-300';
+        } else {
+          state.combo = 0;
+          st.wrongCount += 1;
+          st.correctStreak = 0;
+          st.mastered = false;
+
+          // Boomerang back in 2 questions!
+          if (!state.revengeQueue.some(x => x.id === w.id)) {
+            state.revengeQueue.push({ id: w.id, wait: 2 });
+          }
+
+          sfxWrong();
+          if (state.voiceOn) speak(w.term);
+
+          const card = document.getElementById('quizCard');
+          card.classList.remove('animate-shake');
+          void card.offsetWidth;
+          card.classList.add('animate-shake');
+
+          fbPanel.className = 'rounded-2xl p-4 border border-rose-500/50 bg-rose-950/45 space-y-2.5 animate-pop';
+          document.getElementById('feedbackIcon').textContent = '💀';
+          document.getElementById('feedbackHeadline').textContent = 'ミス！2問後にリベンジ出題 → 正解: ' + w.meaning;
+          document.getElementById('feedbackHeadline').className = 'text-sm sm:text-base font-black text-rose-300';
+        }
+
+        document.getElementById('feedbackHook').textContent = w.hook || '声に出して3回読むと記憶定着率が一気に上がります！';
+        const exWrap = document.getElementById('feedbackExampleWrap');
+        if (w.exEn) {
+          exWrap.classList.remove('hidden');
+          document.getElementById('feedbackExampleEn').textContent = w.exEn;
+          document.getElementById('feedbackExampleJa').textContent = w.exJa || '';
+        } else {
+          exWrap.classList.add('hidden');
+        }
+
+        saveState();
+        renderHUD();
+      }
+
+      // ==================== BOSS RUSH MODE ====================
+      function initBossRush() {
+        state.bossPool = state.words.filter(w => !getStat(w.id).mastered || getStat(w.id).wrongCount > 0);
+        // Shuffle
+        for (let i = state.bossPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = state.bossPool[i]; state.bossPool[i] = state.bossPool[j]; state.bossPool[j] = t;
+        }
+        state.bossIndex = 0;
+        renderBossBattle();
+      }
+
+      function renderBossBattle() {
+        const total = state.bossPool.length;
+        const remaining = Math.max(0, total - state.bossIndex);
+        document.getElementById('bossHpText').textContent = remaining + ' / ' + total;
+        document.getElementById('bossHpBar').style.width = (total > 0 ? Math.round((remaining / total) * 100) : 0) + '%';
+
+        const vic = document.getElementById('bossVictoryState');
+        const area = document.getElementById('bossBattleArea');
+
+        if (remaining === 0) {
+          vic.classList.remove('hidden');
+          area.classList.add('hidden');
+          return;
+        }
+
+        vic.classList.add('hidden');
+        area.classList.remove('hidden');
+        state.bossAnswered = false;
+
+        const w = state.bossPool[state.bossIndex];
+        document.getElementById('bossWordPos').textContent = (w.pos || 'WORD') + ' • ミス回数: ' + getStat(w.id).wrongCount;
+        document.getElementById('bossWordTerm').textContent = w.term;
+        document.getElementById('bossWordPhonetic').textContent = w.phonetic || '';
+
+        const opts = buildChoices(w);
+        document.getElementById('bossChoicesGrid').innerHTML = opts.map((opt, idx) =>
+          '<button type="button" data-boss-id="' + escapeHtml(opt.id) + '" class="boss-choice btn-arcade text-left p-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 hover:border-rose-400 text-sm font-bold flex items-center gap-2.5">' +
+            '<span class="w-6 h-6 rounded-lg bg-slate-800 text-rose-300 text-xs font-black flex items-center justify-center shrink-0">' + (idx + 1) + '</span>' +
+            '<span>' + escapeHtml(opt.meaning) + '</span>' +
+          '</button>'
+        ).join('');
+
+        document.getElementById('bossFeedback').classList.add('hidden');
+      }
+
+      function handleBossAnswer(selectedId, ev) {
+        if (state.bossAnswered) return;
+        const w = state.bossPool[state.bossIndex];
+        if (!w) return;
+        state.bossAnswered = true;
+
+        const isCorrect = selectedId === w.id;
+        const st = getStat(w.id);
+
+        document.querySelectorAll('.boss-choice').forEach(btn => {
+          btn.disabled = true;
+          const oid = btn.getAttribute('data-boss-id');
+          if (oid === w.id) {
+            btn.className = 'boss-choice text-left p-3.5 rounded-2xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100 text-sm font-black flex items-center gap-2.5';
+          } else if (oid === selectedId && !isCorrect) {
+            btn.className = 'boss-choice text-left p-3.5 rounded-2xl bg-rose-500/25 border-2 border-rose-500 text-rose-200 text-sm font-bold flex items-center gap-2.5';
+          } else {
+            btn.className = 'boss-choice text-left p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-500 text-sm font-bold flex items-center gap-2.5 opacity-50';
+          }
+        });
+
+        const fb = document.getElementById('bossFeedback');
+        fb.classList.remove('hidden');
+
+        if (isCorrect) {
+          st.mastered = true;
+          st.wrongCount = Math.max(0, st.wrongCount - 1);
+          state.xp += 80;
+          state.coins += 15;
+          sfxCorrect(6, true);
+          if (state.voiceOn) speak(w.term);
+          spawnPopup('💥 BOSS HIT! +80 XP', 'text-amber-300', ev ? ev.clientX : null, ev ? ev.clientY : null);
+          fb.className = 'rounded-2xl p-4 border border-emerald-500/50 bg-emerald-950/40 space-y-2 animate-pop';
+          document.getElementById('bossFeedbackTitle').textContent = '💥 会心の一撃！ボスにダメージ！';
+          document.getElementById('bossFeedbackTitle').className = 'text-sm font-black text-emerald-300';
+        } else {
+          st.wrongCount += 1;
+          st.mastered = false;
+          // Push back to end of boss pool so user must beat it
+          state.bossPool.push(w);
+          sfxWrong();
+          if (state.voiceOn) speak(w.term);
+          fb.className = 'rounded-2xl p-4 border border-rose-500/50 bg-rose-950/45 space-y-2 animate-pop';
+          document.getElementById('bossFeedbackTitle').textContent = '🛡️ 弾かれた！正解: ' + w.meaning;
+          document.getElementById('bossFeedbackTitle').className = 'text-sm font-black text-rose-300';
+        }
+        document.getElementById('bossFeedbackHook').textContent = '🧠 ' + (w.hook || w.meaning);
+        saveState();
+        renderHUD();
+      }
+
+      // ==================== GACHA MODE ====================
+      function renderGachaMeta() {
+        const total = state.words.length;
+        const unlocked = state.unlockedIds.filter(id => state.words.some(w => w.id === id)).length;
+        document.getElementById('gachaCollectionText').textContent = unlocked + ' / ' + total + ' 枚';
+        document.getElementById('gachaCollectionBar').style.width = (total > 0 ? Math.round((unlocked / total) * 100) : 0) + '%';
+        document.getElementById('gachaCoinsDisplay').textContent = state.coins;
+      }
+
+      function pullGacha(count, cost, guaranteeSR) {
+        if (state.coins < cost) {
+          sfxWrong();
+          showToast('コインが足りません！4択クイズで稼ごう 🪙');
+          return;
+        }
+        state.coins -= cost;
+        const results = [];
+        let hasSSR = false;
+
+        for (let i = 0; i < count; i++) {
+          let pool = state.words;
+          if (guaranteeSR && i === count - 1) {
+            const high = state.words.filter(w => w.rarity === 'SSR' || w.rarity === 'SR');
+            if (high.length > 0) pool = high;
+          }
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          const isNew = !state.unlockedIds.includes(pick.id);
+          if (isNew) state.unlockedIds.push(pick.id);
+          if (pick.rarity === 'SSR') hasSSR = true;
+          results.push({ word: pick, isNew: isNew });
+        }
+
+        sfxGacha(hasSSR);
+        fireConfetti(hasSSR ? 'big' : 'small');
+        saveState();
+        renderHUD();
+        renderGachaMeta();
+
+        const area = document.getElementById('gachaResultArea');
+        area.classList.remove('hidden');
+        document.getElementById('gachaCardsGrid').innerHTML = results.map(r => {
+          const w = r.word;
+          const border = w.rarity === 'SSR' ? 'border-amber-400 shadow-lg shadow-amber-500/25' : (w.rarity === 'SR' ? 'border-purple-400' : 'border-cyan-500/50');
+          return '<div class="animate-pop rounded-2xl bg-slate-950/90 border-2 ' + border + ' p-4 space-y-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="px-2 py-0.5 rounded text-[10px] font-black ' + rarityBadgeStyle(w.rarity) + '">' + escapeHtml(w.rarity) + '</span>' +
+              (r.isNew ? '<span class="text-[10px] font-black text-emerald-300">NEW!</span>' : '<span class="text-[10px] font-bold text-slate-500">重複 +15XP</span>') +
+            '</div>' +
+            '<div class="text-lg font-black text-white">' + escapeHtml(w.term) + '</div>' +
+            '<div class="text-xs font-bold text-cyan-200">' + escapeHtml(w.meaning) + '</div>' +
+            '<div class="text-[11px] text-amber-200/90 leading-snug">' + escapeHtml(w.hook || '') + '</div>' +
+          '</div>';
+        }).join('');
+
+        // Duplicate bonus XP
+        const dupes = results.filter(r => !r.isNew).length;
+        if (dupes > 0) {
+          state.xp += dupes * 15;
+          saveState();
+          renderHUD();
+        }
+      }
+
+      // ==================== WORD DEX ====================
+      function renderDex() {
+        const q = document.getElementById('dexSearchInput').value.trim().toLowerCase();
+        const f = document.getElementById('dexFilterSelect').value;
+
+        const list = state.words.filter(w => {
+          const st = getStat(w.id);
+          if (f === 'mastered' && !st.mastered) return false;
+          if (f === 'weak' && st.wrongCount === 0) return false;
+          if ((f === 'SSR' || f === 'SR') && w.rarity !== f) return false;
+          if (q) {
+            const hay = (w.term + ' ' + w.meaning + ' ' + (w.hook || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('dexCountLabel').textContent = list.length + '語';
+        const container = document.getElementById('dexListContainer');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="glass-panel rounded-2xl border border-slate-800 p-8 text-center text-sm text-slate-400">該当する単語がありません。</div>';
+          return;
+        }
+
+        container.innerHTML = list.map(w => {
+          const st = getStat(w.id);
+          const unlocked = state.unlockedIds.includes(w.id);
+          return '<div class="glass-panel rounded-2xl border border-slate-800 p-4 flex items-start justify-between gap-3">' +
+            '<div class="min-w-0 flex-1 space-y-1">' +
+              '<div class="flex items-center gap-2 flex-wrap">' +
+                '<span class="px-1.5 py-0.5 rounded text-[10px] font-black ' + rarityBadgeStyle(w.rarity) + '">' + escapeHtml(w.rarity || 'R') + '</span>' +
+                '<span class="text-base font-black text-white">' + escapeHtml(w.term) + '</span>' +
+                (st.mastered ? '<span class="text-[11px] font-bold text-emerald-400">✅ 習得</span>' : '') +
+                (st.wrongCount > 0 ? '<span class="text-[11px] font-bold text-rose-400">💀 ミス' + st.wrongCount + '</span>' : '') +
+                (unlocked ? '<span class="text-[11px] font-bold text-amber-300">🎰 解放済</span>' : '') +
+              '</div>' +
+              '<div class="text-sm font-bold text-cyan-200">' + escapeHtml(w.meaning) + '</div>' +
+              (w.hook ? '<div class="text-xs text-amber-200/85">🧠 ' + escapeHtml(w.hook) + '</div>' : '') +
+            '</div>' +
+            '<button type="button" data-dex-speak="' + escapeHtml(w.term) + '" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 shrink-0" title="発音を聞く">🔊</button>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Tabs
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['blitz', 'boss', 'gacha', 'dex'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const act = btn.getAttribute('data-tab') === tab;
+          btn.className = act
+            ? 'nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-cyan-400 text-cyan-300 transition'
+            : 'nav-tab flex-1 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+        });
+        if (tab === 'blitz') {
+          if (!state.answered) startTimer();
+        } else {
+          stopTimer();
+        }
+        if (tab === 'boss') initBossRush();
+        if (tab === 'gacha') renderGachaMeta();
+        if (tab === 'dex') renderDex();
+      }
+
+      // Bind All Events
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          saveState();
+          renderHUD();
+          if (state.soundOn) sfxCorrect(3, false);
+        });
+
+        document.getElementById('voiceToggleBtn').addEventListener('click', () => {
+          state.voiceOn = !state.voiceOn;
+          saveState();
+          renderHUD();
+        });
+
+        document.getElementById('timerToggleBtn').addEventListener('click', () => {
+          state.timerOn = !state.timerOn;
+          saveState();
+          renderHUD();
+          if (state.activeTab === 'blitz' && !state.answered) startTimer();
+        });
+
+        document.getElementById('categorySelect').addEventListener('change', e => {
+          state.category = e.target.value;
+          pickNextQuestion();
+        });
+
+        document.getElementById('speakWordBtn').addEventListener('click', () => {
+          if (state.currentWord) speak(state.currentWord.term);
+        });
+
+        document.getElementById('choicesGrid').addEventListener('click', e => {
+          const btn = e.target.closest('.blitz-choice');
+          if (!btn) return;
+          handleBlitzAnswer(btn.getAttribute('data-choice-id'), e);
+        });
+
+        document.getElementById('nextQuestionBtn').addEventListener('click', pickNextQuestion);
+
+        // Keyboard shortcuts (1-4 to answer, Space/Enter for next)
+        document.addEventListener('keydown', e => {
+          if (!document.getElementById('addModal').classList.contains('hidden')) return;
+          if (!document.getElementById('resetModal').classList.contains('hidden')) return;
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+          if (state.activeTab === 'blitz') {
+            if (!state.answered && ['1', '2', '3', '4'].includes(e.key)) {
+              const idx = Number(e.key) - 1;
+              if (state.currentChoices[idx]) {
+                handleBlitzAnswer(state.currentChoices[idx].id, null);
+              }
+            } else if (state.answered && (e.code === 'Space' || e.key === 'Enter')) {
+              e.preventDefault();
+              pickNextQuestion();
+            }
+          }
+        });
+
+        // Boss mode events
+        document.getElementById('bossChoicesGrid').addEventListener('click', e => {
+          const btn = e.target.closest('.boss-choice');
+          if (!btn) return;
+          handleBossAnswer(btn.getAttribute('data-boss-id'), e);
+        });
+
+        document.getElementById('bossNextBtn').addEventListener('click', () => {
+          state.bossIndex += 1;
+          if (state.bossIndex >= state.bossPool.length) {
+            fireConfetti('big');
+          }
+          renderBossBattle();
+        });
+
+        document.getElementById('bossBackToBlitzBtn').addEventListener('click', () => switchTab('blitz'));
+
+        // Gacha events
+        document.getElementById('pullOneBtn').addEventListener('click', () => pullGacha(1, 30, false));
+        document.getElementById('pullThreeBtn').addEventListener('click', () => pullGacha(3, 80, true));
+
+        // Dex events
+        document.getElementById('dexSearchInput').addEventListener('input', renderDex);
+        document.getElementById('dexFilterSelect').addEventListener('change', renderDex);
+        document.getElementById('dexListContainer').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-dex-speak]');
+          if (btn) speak(btn.getAttribute('data-dex-speak'));
+        });
+
+        // Add / Import Modal
+        document.getElementById('openAddModalBtn').addEventListener('click', () => {
+          document.getElementById('addModal').classList.remove('hidden');
+          document.getElementById('addTerm').focus();
+        });
+        document.getElementById('closeAddModalBtn').addEventListener('click', () => {
+          document.getElementById('addModal').classList.add('hidden');
+        });
+
+        document.getElementById('singleAddForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const term = document.getElementById('addTerm').value.trim();
+          const meaning = document.getElementById('addMeaning').value.trim();
+          const hook = document.getElementById('addHook').value.trim();
+          if (!term || !meaning) return;
+
+          state.words.unshift({
+            id: 'c_' + Date.now().toString(36),
+            cat: 'custom',
+            rarity: 'SR',
+            term: term,
+            pos: 'カスタム',
+            phonetic: '',
+            meaning: meaning,
+            hook: hook || '自分だけのカスタム登録単語！声に出して覚えよう！',
+            exEn: '',
+            exJa: ''
+          });
+          document.getElementById('singleAddForm').reset();
+          document.getElementById('addModal').classList.add('hidden');
+          saveState();
+          renderHUD();
+          if (state.activeTab === 'dex') renderDex();
+          showToast('✨ 「' + term + '」を追加しました！');
+        });
+
+        document.getElementById('bulkImportBtn').addEventListener('click', () => {
+          const raw = document.getElementById('bulkCsvInput').value.trim();
+          if (!raw) return;
+          const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          let count = 0;
+          lines.forEach((line, idx) => {
+            const parts = line.split(/[,，\t]/).map(s => s.trim());
+            if (parts.length >= 2 && parts[0] && parts[1]) {
+              state.words.unshift({
+                id: 'c_' + Date.now().toString(36) + '_' + idx,
+                cat: 'custom',
+                rarity: 'R',
+                term: parts[0],
+                pos: 'カスタム',
+                phonetic: '',
+                meaning: parts[1],
+                hook: parts[2] || '一括インポート単語！リベンジ機能で脳に定着させよう！',
+                exEn: '',
+                exJa: ''
+              });
+              count += 1;
+            }
+          });
+          if (count === 0) {
+            showToast('有効な行が見つかりませんでした');
+            return;
+          }
+          document.getElementById('bulkCsvInput').value = '';
+          document.getElementById('addModal').classList.add('hidden');
+          saveState();
+          renderHUD();
+          if (state.activeTab === 'dex') renderDex();
+          showToast('🔥 ' + count + '語を一括投入しました！');
+        });
+
+        // Reset Modal
+        document.getElementById('openResetModalBtn').addEventListener('click', () => {
+          document.getElementById('resetModal').classList.remove('hidden');
+        });
+        document.getElementById('cancelResetBtn').addEventListener('click', () => {
+          document.getElementById('resetModal').classList.add('hidden');
+        });
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+          state.xp = 0;
+          state.coins = 0;
+          state.combo = 0;
+          state.maxCombo = 0;
+          state.unlockedIds = [];
+          state.wordStats = {};
+          state.revengeQueue = [];
+          saveState();
+          document.getElementById('resetModal').classList.add('hidden');
+          renderHUD();
+          renderDex();
+          pickNextQuestion();
+          showToast('進捗をリセットしました');
+        });
+      }
+
+      // Boot
+      loadState();
+      bindEvents();
+      renderHUD();
+      pickNextQuestion();
+    })();
+  </script>
+</body>
+</html>
